@@ -15,6 +15,7 @@ import AdjustModal from '@/components/inventory/AdjustModal.vue';
 import { useCatalog } from '@/stores/catalog';
 import { useSync } from '@/stores/sync';
 import { dateTime, money, number, qty as fmtQty } from '@/utils/format';
+import { hasOffer, offerLabel, offerPrice } from '@/utils/discount';
 
 const props = defineProps({ id: { type: [String, Number], required: true } });
 
@@ -205,6 +206,13 @@ onMounted(load);
                         <div>
                             <p class="text-xs text-slate-500">{{ t('inventory.detail.price') }}</p>
                             <p class="num text-2xl font-semibold text-slate-900">{{ money(p.price) }}</p>
+                        </div>
+                        <div v-if="hasOffer(p)">
+                            <p class="text-xs text-slate-500">{{ t('inventory.detail.offer') }}</p>
+                            <p class="num flex items-baseline gap-2">
+                                <span class="text-2xl font-semibold text-rose-700">{{ money(offerPrice(p)) }}</span>
+                                <span class="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{{ offerLabel(p) }}</span>
+                            </p>
                         </div>
                         <div>
                             <p class="text-xs text-slate-500">{{ t('inventory.detail.cost') }}</p>

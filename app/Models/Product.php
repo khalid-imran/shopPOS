@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToShop;
+use App\Services\CartCalculator;
 use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,8 +20,11 @@ class Product extends Model
 
     public const DECIMAL_UNITS = ['kg', 'litre'];
 
+    /** fixed: discount_value is paisa off per unit; percent: discount_value is a percentage. */
+    public const DISCOUNT_TYPES = ['fixed', 'percent'];
+
     protected $fillable = [
-        'title', 'sku', 'barcode', 'category_id', 'brand_id', 'unit', 'price', 'cost_price',
+        'title', 'sku', 'barcode', 'category_id', 'brand_id', 'unit', 'price', 'cost_price', 'discount_type', 'discount_value',
         'stock_qty', 'low_stock_threshold', 'tax_rate', 'description', 'status',
     ];
 
@@ -31,6 +35,7 @@ class Product extends Model
         return [
             'price' => 'integer',
             'cost_price' => 'integer',
+            'discount_value' => 'float',
             'stock_qty' => 'float',
             'low_stock_threshold' => 'float',
             'tax_rate' => 'float',
@@ -67,6 +72,21 @@ class Product extends Model
     public function priceChanges(): HasMany
     {
         return $this->hasMany(PriceChange::class)->latest('id');
+    }
+
+    public function hasDiscount(): bool
+    {
+        return in_array($this->discount_type, self::DISCOUNT_TYPES, true) && $this->discount_value > 0;
+    }
+
+    /** Discounted price of one unit (paisa), using the same rounding as the POS. */
+    public function discountedPrice(): int
+    {
+        if (! $this->hasDiscount()) {
+            return $this->price;
+        }
+
+        return $this->price - CartCalculator::discount($this->price, $this->discount_type, $this->discount_value);
     }
 
     public function allowsDecimalQty(): bool

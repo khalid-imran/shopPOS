@@ -108,6 +108,7 @@ class DemoCatalog
                     'cost_price' => (int) round($price * $costPct), // paisa: price * 100 * pct / 100
                     'low_stock_threshold' => $threshold,
                     'description' => "{$brandName} · {$categoryName}",
+                    ...self::demoOffer($seed, $price),
                 ]);
 
                 // Mostly healthy stock, a few low and a few out, so the dashboard has something to show.
@@ -128,6 +129,19 @@ class DemoCatalog
         }
 
         return [$created, $skipped];
+    }
+
+    /** Roughly 1 in 9 products gets a % offer and 1 in 15 a taka-off offer, so demos show discounts at the POS. */
+    public static function demoOffer(int $seed, int $priceTaka): array
+    {
+        if ($seed % 9 === 0) {
+            return ['discount_type' => 'percent', 'discount_value' => [5, 10, 15][intdiv($seed, 9) % 3]];
+        }
+        if ($seed % 15 === 1 && $priceTaka >= 20) {
+            return ['discount_type' => 'fixed', 'discount_value' => max(1, (int) round($priceTaka * 0.1)) * 100];
+        }
+
+        return ['discount_type' => null, 'discount_value' => 0];
     }
 
     private function history(Shop $shop, string $type, array $products, int $days): int

@@ -17,7 +17,7 @@ class ProductTransferController extends Controller
 {
     private const COLUMNS = [
         'title', 'sku', 'barcode', 'category', 'brand', 'unit', 'price', 'cost_price',
-        'stock', 'low_stock_threshold', 'tax_rate', 'description', 'status',
+        'stock', 'low_stock_threshold', 'tax_rate', 'description', 'status', 'discount_type', 'discount',
     ];
 
     public function export(Request $request, ProductController $products): StreamedResponse
@@ -35,6 +35,8 @@ class ProductTransferController extends Controller
                         $p->title, $p->sku, $p->barcode, $p->category?->name, $p->brand?->name, $p->unit,
                         number_format($p->price / 100, 2, '.', ''), number_format($p->cost_price / 100, 2, '.', ''),
                         $p->stock_qty, $p->low_stock_threshold, $p->tax_rate, $p->description, $p->status,
+                        $p->hasDiscount() ? $p->discount_type : '',
+                        $p->hasDiscount() ? ($p->discount_type === 'fixed' ? number_format($p->discount_value / 100, 2, '.', '') : $p->discount_value) : '',
                     ]);
                 }
             });
@@ -48,7 +50,7 @@ class ProductTransferController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, self::COLUMNS);
-            fputcsv($out, ['Lux Soap 100g', '', '8941100500019', 'Toiletries', 'Lux', 'pcs', '45', '38', '24', '5', '', '', 'active']);
+            fputcsv($out, ['Lux Soap 100g', '', '8941100500019', 'Toiletries', 'Lux', 'pcs', '45', '38', '24', '5', '', '', 'active', 'percent', '10']);
             fclose($out);
         }, 'products-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -99,6 +101,7 @@ class ProductTransferController extends Controller
                         'tax_rate' => is_numeric($r['tax_rate'] ?? null) ? (float) $r['tax_rate'] : null,
                         'description' => $r['description'] ?? null,
                         'status' => ($r['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active',
+                        ...(array_key_exists('discount_type', $r) ? $this->discount($r) : []), // older files without the column keep existing discounts
                         'category_id' => $this->resolve($categories, Category::class, $r['category'] ?? null),
                         'brand_id' => $this->resolve($brands, Brand::class, $r['brand'] ?? null),
                     ];
@@ -130,6 +133,21 @@ class ProductTransferController extends Controller
         fclose($handle);
 
         return ['created' => $created, 'updated' => $updated, 'errors' => array_slice($errors, 0, 50)];
+    }
+
+    /** discount_type = fixed (taka off per unit) or percent; blank = no discount. */
+    private function discount(array $r): array
+    {
+        $type = strtolower(trim((string) ($r['discount_type'] ?? '')));
+        $value = (float) ($r['discount'] ?? 0);
+        if (! in_array($type, Product::DISCOUNT_TYPES, true) || $value <= 0) {
+            return ['discount_type' => null, 'discount_value' => 0];
+        }
+        $price = (int) round(((float) $r['price']) * 100);
+
+        return $type === 'percent'
+            ? ['discount_type' => 'percent', 'discount_value' => min(100, round($value, 2))]
+            : ['discount_type' => 'fixed', 'discount_value' => min($price, (int) round($value * 100))];
     }
 
     private function resolve(&$cache, string $model, ?string $name): ?int

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import db from '@/db';
 import { calculate } from '@/utils/calc';
 import { storage, uuid } from '@/utils/device';
+import { hasOffer, offerLineDiscount } from '@/utils/discount';
 
 function emptyState() {
     return {
@@ -42,9 +43,11 @@ export const useCart = defineStore('cart', () => {
     const amountDue = computed(() => totals.value.total - exchangeCredit.value);
 
     function add(product, qty = 1) {
-        const existing = state.value.lines.find((l) => l.product_id === product.id && !l.discount_value);
+        // Scanning the same product again adds to its line — unless the owner hand-edited that line's discount.
+        const existing = state.value.lines.find((l) => l.product_id === product.id && !l.discount_manual);
         if (existing) {
             existing.qty = Math.round((Number(existing.qty) + qty) * 1000) / 1000;
+            applyOffer(existing);
             moveToTop(existing);
             return existing;
         }
@@ -60,9 +63,19 @@ export const useCart = defineStore('cart', () => {
             qty,
             discount_type: 'fixed',
             discount_value: 0,
+            // The product's standing offer (from Inventory), applied as this line's discount.
+            offer: hasOffer(product) ? { type: product.discount_type, value: Number(product.discount_value) } : null,
+            discount_manual: false,
         };
+        applyOffer(line);
         state.value.lines.unshift(line);
         return line;
+    }
+
+    /** Keep an automatic offer in step with the quantity (a ৳ offer is per unit). */
+    function applyOffer(line) {
+        if (!line.offer || line.discount_manual) return;
+        Object.assign(line, offerLineDiscount(line.offer, line.qty));
     }
 
     function moveToTop(line) {
@@ -78,7 +91,10 @@ export const useCart = defineStore('cart', () => {
         if (!line) return;
         const q = Math.round(Number(qty) * 1000) / 1000;
         if (!(q > 0)) remove(key);
-        else line.qty = q;
+        else {
+            line.qty = q;
+            applyOffer(line);
+        }
     }
 
     function remove(key) {
@@ -90,6 +106,7 @@ export const useCart = defineStore('cart', () => {
         if (line) {
             line.discount_type = type;
             line.discount_value = Number(value) || 0;
+            line.discount_manual = true; // the owner's choice now wins over the product offer
         }
     }
 

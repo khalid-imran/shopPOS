@@ -4,6 +4,7 @@ import Icon from '@/components/Icon.vue';
 import StockBadge from '@/components/StockBadge.vue';
 import ProductThumb from './ProductThumb.vue';
 import { money } from '@/utils/format';
+import { hasOffer, offerLabel, offerPrice } from '@/utils/discount';
 
 /** Photo card for the inventory grid view. */
 defineProps({
@@ -25,12 +26,17 @@ const { t } = useI18n();
                 <p class="line-clamp-2 min-h-10 text-sm leading-5 font-medium text-slate-800">{{ product.title }}</p>
                 <p class="truncate text-xs text-slate-400">{{ product.sku }}</p>
                 <div class="mt-auto flex flex-wrap items-center justify-between gap-1 pt-1">
-                    <span class="num font-semibold text-slate-900">{{ money(product.price) }}</span>
+                    <span v-if="hasOffer(product)" class="num flex items-baseline gap-1.5">
+                        <span class="font-semibold text-rose-700">{{ money(offerPrice(product)) }}</span>
+                        <s class="text-xs text-slate-400">{{ money(product.price) }}</s>
+                    </span>
+                    <span v-else class="num font-semibold text-slate-900">{{ money(product.price) }}</span>
                     <StockBadge :stock="Number(product.stock_qty)" :threshold="Number(product.low_stock_threshold)" :unit="product.unit" />
                 </div>
             </div>
         </RouterLink>
         <span v-if="product.status === 'inactive'" class="badge badge-slate absolute top-2 right-2">{{ t('common.inactive') }}</span>
+        <span v-else-if="hasOffer(product)" class="absolute top-2 right-2 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{{ offerLabel(product) }}</span>
         <button
             v-if="selectable"
             type="button"

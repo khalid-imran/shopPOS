@@ -67,6 +67,7 @@ export default {
     scanWithCamera: 'ক্যামেরা দিয়ে স্ক্যান',
     quickCash: 'দ্রুত টাকা',
     tax: 'ভ্যাট',
+    offer: 'অফার',
     receipt: {
         phone: 'ফোন',
         invoice: 'ইনভয়েস',

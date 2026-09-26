@@ -17,6 +17,7 @@ import { useCatalog } from '@/stores/catalog';
 import { useSync } from '@/stores/sync';
 import { useUi } from '@/stores/ui';
 import { money, date as fmtDate } from '@/utils/format';
+import { hasOffer, offerLabel, offerPrice } from '@/utils/discount';
 import { storage } from '@/utils/device';
 import { createScanDetector, listenForScans } from '@/utils/scanner';
 import { beepError, beepOk } from '@/utils/feedback';
@@ -628,7 +629,14 @@ onBeforeUnmount(() => {
                                         {{ p.category || '—' }}
                                         <span v-if="p.brand" class="block text-xs text-slate-400">{{ p.brand }}</span>
                                     </td>
-                                    <td class="num text-right font-medium">{{ money(p.price) }}</td>
+                                    <td class="num text-right font-medium">
+                                        <template v-if="hasOffer(p)">
+                                            <span class="text-rose-700">{{ money(offerPrice(p)) }}</span>
+                                            <span class="ml-1 rounded bg-rose-100 px-1 text-[11px] font-semibold text-rose-700">{{ offerLabel(p) }}</span>
+                                            <s class="block text-xs font-normal text-slate-400">{{ money(p.price) }}</s>
+                                        </template>
+                                        <template v-else>{{ money(p.price) }}</template>
+                                    </td>
                                     <td class="num text-right text-slate-500">{{ money(p.cost_price) }}</td>
                                     <td><StockBadge :stock="Number(p.stock_qty)" :threshold="Number(p.low_stock_threshold)" :unit="p.unit" /></td>
                                     <td>

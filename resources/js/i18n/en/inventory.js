@@ -106,6 +106,18 @@ export default {
     newProduct: 'New product',
     editProduct: 'Edit product',
     form: {
+        discount: 'Discount / offer',
+        discountNone: 'No discount',
+        discountFixed: '৳ off',
+        discountPercent: "{'%'} off",
+        discountFixedHelp: 'Taka off each {unit}.',
+        discountPercentHelp: 'Percentage off the selling price.',
+        discountHelp: 'Applied automatically when this product is added at the POS. You can still change or remove it on a sale.',
+        discountPercentMax: "A percentage discount cannot be more than 100{'%'}.",
+        discountTooBig: 'The discount cannot be more than the selling price.',
+        salePrice: 'Sale price',
+        customerSaves: 'Customer saves {amount}',
+        belowCost: 'Warning: the sale price is below the cost price.',
         basics: 'Basic details',
         pricing: 'Price & tax',
         stock: 'Stock',
@@ -164,6 +176,7 @@ export default {
 
     // Detail
     detail: {
+        offer: 'Offer price',
         notFound: 'Product not found',
         notFoundBody: 'It may have been deleted.',
         price: 'Price',

@@ -22,6 +22,7 @@ import { useUi } from '@/stores/ui';
 import { checkout } from '@/services/checkout';
 import { printInvoice, printReturn, whatsappLink } from '@/utils/printing';
 import { allowsDecimal, money, qty as fmtQty } from '@/utils/format';
+import { hasOffer, offerLabel, offerPrice } from '@/utils/discount';
 import { beepError, beepOk, chime } from '@/utils/feedback';
 import { createScanDetector, listenForScans } from '@/utils/scanner';
 import { storage } from '@/utils/device';
@@ -286,11 +287,15 @@ watch(anyModal, (open) => !open && focusSearch());
                             >
                                 {{ fmtQty(p.stock_qty, p.unit) }}
                             </span>
+                            <span v-if="hasOffer(p)" class="absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                                {{ offerLabel(p) }}
+                            </span>
                         </div>
                         <div class="flex flex-1 flex-col p-2">
                             <span class="line-clamp-2 text-sm leading-snug font-medium text-slate-800">{{ p.title }}</span>
-                            <span class="num mt-auto pt-1 text-sm font-bold text-brand-800">
-                                {{ money(p.price) }}<span v-if="p.unit !== 'pcs'" class="text-xs font-normal text-slate-500"> /{{ t(`common.units.${p.unit}`) }}</span>
+                            <span class="num mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-1 text-sm font-bold" :class="hasOffer(p) ? 'text-rose-700' : 'text-brand-800'">
+                                <span>{{ money(offerPrice(p)) }}<span v-if="p.unit !== 'pcs'" class="text-xs font-normal text-slate-500"> /{{ t(`common.units.${p.unit}`) }}</span></span>
+                                <s v-if="hasOffer(p)" class="text-xs font-normal text-slate-400">{{ money(p.price) }}</s>
                             </span>
                         </div>
                     </button>
@@ -417,7 +422,7 @@ watch(anyModal, (open) => !open && focusSearch());
             :unit="qtyTarget.product?.unit || qtyTarget.line?.unit"
             :title="qtyTarget.product?.title || qtyTarget.line?.title"
             :initial="qtyTarget.line?.qty || ''"
-            :unit-price="qtyTarget.product?.price ?? qtyTarget.line?.unit_price"
+            :unit-price="qtyTarget.product ? offerPrice(qtyTarget.product) : qtyTarget.line?.unit_price"
             @apply="applyQty"
             @close="qtyTarget = null"
         />

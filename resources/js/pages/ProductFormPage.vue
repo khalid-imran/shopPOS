@@ -13,6 +13,7 @@ import { useCatalog } from '@/stores/catalog';
 import { useSync } from '@/stores/sync';
 import { useUi } from '@/stores/ui';
 import { allowsDecimal, money, number, toPaisa, toTaka } from '@/utils/format';
+import { discountAmount } from '@/utils/calc';
 import { compressImage } from '@/utils/image';
 
 const props = defineProps({ id: { type: [String, Number], default: null } });
@@ -40,6 +41,8 @@ const form = reactive({
     unit: 'pcs',
     price: '',
     cost_price: '',
+    discount_type: '', // '' = none, 'fixed' = taka off per unit, 'percent'
+    discount_value: '',
     stock_qty: '',
     low_stock_threshold: '',
     tax_rate: '',
@@ -67,6 +70,28 @@ const margin = computed(() => {
     return { amount, pct: `${number((amount / price) * 100, 1)}%`, negative: amount < 0 };
 });
 
+/** Discount value in API units: paisa for fixed, percent for percent. */
+const discountApiValue = computed(() => {
+    if (!form.discount_type || form.discount_value === '' || form.discount_value === null) return 0;
+    return form.discount_type === 'fixed' ? toPaisa(form.discount_value) : Number(form.discount_value);
+});
+
+const offer = computed(() => {
+    const price = toPaisa(form.price);
+    if (!form.discount_type || !price || !(discountApiValue.value > 0)) return null;
+    if (form.discount_type === 'percent' && discountApiValue.value > 100) return { invalid: t('inventory.form.discountPercentMax') };
+    if (form.discount_type === 'fixed' && discountApiValue.value > price) return { invalid: t('inventory.form.discountTooBig') };
+    const off = discountAmount(price, form.discount_type, discountApiValue.value);
+    const sale = price - off;
+    const cost = form.cost_price === '' || form.cost_price === null ? null : toPaisa(form.cost_price);
+    return { sale, off, price, belowCost: cost !== null && sale < cost };
+});
+
+function chooseDiscount(type) {
+    form.discount_type = type;
+    if (!type) form.discount_value = '';
+}
+
 // ---------- Load ----------
 async function loadTaxonomies() {
     if (offline.value) return;
@@ -90,6 +115,8 @@ function fill(p) {
         unit: p.unit ?? 'pcs',
         price: toTaka(p.price),
         cost_price: toTaka(p.cost_price),
+        discount_type: p.discount_type || '',
+        discount_value: !p.discount_type ? '' : p.discount_type === 'fixed' ? toTaka(p.discount_value) : String(Number(p.discount_value)),
         stock_qty: '',
         low_stock_threshold: p.low_stock_threshold ? String(Number(p.low_stock_threshold)) : '',
         tax_rate: p.tax_rate === null || p.tax_rate === undefined ? '' : String(Number(p.tax_rate)),
@@ -119,7 +146,7 @@ function resetForCreate() {
     product.value = null;
     Object.assign(form, {
         title: '', sku: '', barcode: String(route.query.barcode ?? ''), category_id: null, brand_id: null, unit: 'pcs',
-        price: '', cost_price: '', stock_qty: '', low_stock_threshold: '', tax_rate: '', description: '', status: 'active',
+        price: '', cost_price: '', discount_type: '', discount_value: '', stock_qty: '', low_stock_threshold: '', tax_rate: '', description: '', status: 'active',
     });
     clearNewPhotos();
     images.value = [];
@@ -257,6 +284,8 @@ function payload() {
         unit: form.unit,
         price: toPaisa(form.price),
         cost_price: form.cost_price === '' || form.cost_price === null ? null : toPaisa(form.cost_price),
+        discount_type: form.discount_type && discountApiValue.value > 0 ? form.discount_type : null,
+        discount_value: form.discount_type ? discountApiValue.value : 0,
         low_stock_threshold: form.low_stock_threshold === '' || form.low_stock_threshold === null ? null : Number(form.low_stock_threshold),
         tax_rate: form.tax_rate === '' || form.tax_rate === null ? null : Number(form.tax_rate),
         description: String(form.description ?? '').trim() || null,
@@ -268,6 +297,7 @@ function validate() {
     const e = {};
     if (!String(form.title).trim()) e.title = t('inventory.form.titleRequired');
     if (form.price === '' || form.price === null || Number.isNaN(Number(form.price))) e.price = t('inventory.form.priceRequired');
+    if (offer.value?.invalid) e.discount_value = offer.value.invalid;
     errors.value = e;
     return !Object.keys(e).length;
 }
@@ -483,6 +513,61 @@ onBeforeUnmount(clearNewPhotos);
                             />
                             <p v-if="errors.tax_rate" class="field-error">{{ errors.tax_rate }}</p>
                             <p v-else class="mt-1 text-xs text-slate-500">{{ t('inventory.form.taxHelp') }}</p>
+                        </div>
+
+                        <!-- Discount / offer: applied automatically at the POS -->
+                        <div class="rounded-xl border border-rose-100 bg-rose-50/40 p-3 sm:p-4">
+                            <span class="label">{{ t('inventory.form.discount') }}</span>
+                            <div class="grid grid-cols-3 gap-2" role="radiogroup" :aria-label="t('inventory.form.discount')">
+                                <button
+                                    v-for="opt in [{ v: '', k: 'discountNone' }, { v: 'fixed', k: 'discountFixed' }, { v: 'percent', k: 'discountPercent' }]"
+                                    :key="opt.v"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="form.discount_type === opt.v"
+                                    class="min-h-11 rounded-lg border px-2 text-sm font-medium transition"
+                                    :class="form.discount_type === opt.v ? 'border-rose-500 bg-white text-rose-700 ring-1 ring-rose-500' : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'"
+                                    @click="chooseDiscount(opt.v)"
+                                >
+                                    {{ t(`inventory.form.${opt.k}`) }}
+                                </button>
+                            </div>
+
+                            <div v-if="form.discount_type" class="mt-3 grid items-start gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label for="pf-discount" class="sr-only">{{ t('inventory.form.discount') }}</label>
+                                    <div class="relative">
+                                        <span v-if="form.discount_type === 'fixed'" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-500">৳</span>
+                                        <input
+                                            id="pf-discount"
+                                            v-model="form.discount_value"
+                                            type="number"
+                                            min="0"
+                                            :max="form.discount_type === 'percent' ? 100 : undefined"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            class="input num text-base font-semibold"
+                                            :class="[{ 'input-error': errors.discount_value || offer?.invalid }, form.discount_type === 'fixed' ? 'pl-7' : 'pr-8']"
+                                            placeholder="0"
+                                        />
+                                        <span v-if="form.discount_type === 'percent'" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-slate-500">%</span>
+                                    </div>
+                                    <p v-if="errors.discount_value || offer?.invalid" class="field-error">{{ errors.discount_value || offer.invalid }}</p>
+                                    <p v-else class="mt-1 text-xs text-slate-500">
+                                        {{ form.discount_type === 'fixed' ? t('inventory.form.discountFixedHelp', { unit: t(`common.units.${form.unit}`) }) : t('inventory.form.discountPercentHelp') }}
+                                    </p>
+                                </div>
+                                <div v-if="offer && !offer.invalid" class="rounded-lg bg-white px-3 py-2 ring-1 ring-rose-100">
+                                    <div class="text-xs text-slate-500">{{ t('inventory.form.salePrice') }}</div>
+                                    <div class="num flex items-baseline gap-2">
+                                        <span class="text-lg font-bold text-rose-700">{{ money(offer.sale) }}</span>
+                                        <s class="text-sm text-slate-400">{{ money(offer.price) }}</s>
+                                    </div>
+                                    <div class="text-xs text-emerald-700">{{ t('inventory.form.customerSaves', { amount: money(offer.off) }) }}</div>
+                                    <div v-if="offer.belowCost" class="mt-1 text-xs font-medium text-red-600">{{ t('inventory.form.belowCost') }}</div>
+                                </div>
+                            </div>
+                            <p class="mt-2 text-xs text-slate-500">{{ t('inventory.form.discountHelp') }}</p>
                         </div>
                     </section>
 

@@ -102,6 +102,18 @@ export default {
     newProduct: 'নতুন পণ্য',
     editProduct: 'পণ্য সম্পাদনা',
     form: {
+        discount: 'ছাড় / অফার',
+        discountNone: 'ছাড় নেই',
+        discountFixed: '৳ ছাড়',
+        discountPercent: "{'%'} ছাড়",
+        discountFixedHelp: 'প্রতি {unit} এ কত টাকা ছাড়।',
+        discountPercentHelp: 'বিক্রয়মূল্যের উপর শতকরা ছাড়।',
+        discountHelp: 'POS-এ এই পণ্য যোগ করলে ছাড় স্বয়ংক্রিয়ভাবে প্রয়োগ হবে। বিক্রির সময় চাইলে বদলানো বা বাদ দেওয়া যাবে।',
+        discountPercentMax: "শতকরা ছাড় 100{'%'} এর বেশি হতে পারে না।",
+        discountTooBig: 'ছাড় বিক্রয়মূল্যের চেয়ে বেশি হতে পারে না।',
+        salePrice: 'ছাড়ের পর দাম',
+        customerSaves: 'ক্রেতা সাশ্রয় করবেন {amount}',
+        belowCost: 'সতর্কতা: ছাড়ের পর দাম কেনা দামের চেয়ে কম।',
         basics: 'মূল তথ্য',
         pricing: 'দাম ও কর',
         stock: 'স্টক',
@@ -159,6 +171,7 @@ export default {
     },
 
     detail: {
+        offer: 'অফার দাম',
         notFound: 'পণ্যটি পাওয়া যায়নি',
         notFoundBody: 'হয়তো এটি মুছে ফেলা হয়েছে।',
         price: 'দাম',

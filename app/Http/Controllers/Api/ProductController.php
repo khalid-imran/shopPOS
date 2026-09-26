@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
@@ -200,6 +201,9 @@ class ProductController extends Controller
             'unit' => $p->unit,
             'price' => $p->price,
             'cost_price' => $p->cost_price,
+            'discount_type' => $p->hasDiscount() ? $p->discount_type : null,
+            'discount_value' => $p->hasDiscount() ? $p->discount_value : 0,
+            'discounted_price' => $p->discountedPrice(),
             'stock_qty' => $p->stock_qty,
             'low_stock_threshold' => $p->low_stock_threshold,
             'tax_rate' => $p->effectiveTaxRate(),
@@ -255,6 +259,8 @@ class ProductController extends Controller
             'unit' => ['required', Rule::in(Product::UNITS)],
             'price' => ['required', 'integer', 'min:0', 'max:100000000000'],
             'cost_price' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
+            'discount_type' => ['nullable', Rule::in(Product::DISCOUNT_TYPES)],
+            'discount_value' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
             'stock_qty' => ['nullable', 'numeric', 'min:-1000000', 'max:100000000'],
             'low_stock_threshold' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -279,7 +285,39 @@ class ProductController extends Controller
         $data['barcode'] = ($data['barcode'] ?? null) ?: null;
         $data['sku'] = trim((string) ($data['sku'] ?? ''));
 
+        if (! $product || array_key_exists('discount_type', $data) || array_key_exists('discount_value', $data)) {
+            $this->normaliseDiscount($data, $product);
+        }
+
         return $data;
+    }
+
+    /** Fixed discounts are paisa off per unit (never more than the price); percent is 0–100. No value = no discount. */
+    private function normaliseDiscount(array &$data, ?Product $product): void
+    {
+        $type = $data['discount_type'] ?? null;
+        $value = (float) ($data['discount_value'] ?? 0);
+        $price = (int) ($data['price'] ?? $product?->price ?? 0);
+
+        if (! $type || $value <= 0) {
+            $data['discount_type'] = null;
+            $data['discount_value'] = 0;
+
+            return;
+        }
+
+        if ($type === 'percent' && $value > 100) {
+            throw ValidationException::withMessages(['discount_value' => __('A percentage discount cannot be more than 100%.')]);
+        }
+        if ($type === 'fixed') {
+            $value = (int) round($value);
+            if ($value > $price) {
+                throw ValidationException::withMessages(['discount_value' => __('The discount cannot be more than the selling price.')]);
+            }
+        }
+
+        $data['discount_type'] = $type;
+        $data['discount_value'] = $type === 'percent' ? round($value, 2) : $value;
     }
 
     private function storeImages(Product $product, array $files): void
@@ -309,6 +347,9 @@ class ProductController extends Controller
             'unit' => $p->unit,
             'price' => $p->price,
             'cost_price' => $p->cost_price,
+            'discount_type' => $p->hasDiscount() ? $p->discount_type : null,
+            'discount_value' => $p->hasDiscount() ? $p->discount_value : 0,
+            'discounted_price' => $p->discountedPrice(),
             'stock_qty' => $p->stock_qty,
             'low_stock_threshold' => $p->low_stock_threshold,
             'tax_rate' => $p->tax_rate,

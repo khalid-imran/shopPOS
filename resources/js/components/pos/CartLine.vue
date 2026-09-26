@@ -39,7 +39,10 @@ function onDiscountInput() {
                 <div class="truncate text-sm font-medium text-slate-900">{{ line.title }}</div>
                 <div class="num text-xs text-slate-500">
                     {{ money(line.unit_price) }} / {{ t(`common.units.${line.unit}`) }}
-                    <span v-if="calc.discount > 0" class="text-emerald-700"> · −{{ money(calc.discount) }}</span>
+                    <span v-if="calc.discount > 0" class="text-emerald-700">
+                        · <span v-if="line.offer && !line.discount_manual" class="rounded bg-emerald-100 px-1 py-px text-[10px] font-semibold tracking-wide uppercase">{{ t('pos.offer') }}</span>
+                        −{{ money(calc.discount) }}
+                    </span>
                 </div>
                 <div v-if="overStock" class="mt-0.5 flex items-center gap-1 text-xs font-medium text-amber-700">
                     <Icon name="alert" :size="13" />

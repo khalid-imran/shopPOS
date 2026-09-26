@@ -67,6 +67,7 @@ export default {
     scanWithCamera: 'Scan with camera',
     quickCash: 'Quick amounts',
     tax: 'VAT',
+    offer: 'Offer',
     receipt: {
         phone: 'Phone',
         invoice: 'Invoice',
