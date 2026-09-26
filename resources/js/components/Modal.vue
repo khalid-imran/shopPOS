@@ -36,7 +36,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                 <div class="flex-1 overflow-y-auto px-5 py-4">
                     <slot />
                 </div>
-                <div v-if="$slots.footer" class="pb-safe flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 py-3">
+                <div v-if="$slots.footer" class="pb-safe-4 flex flex-wrap justify-end gap-2 border-t border-slate-100 px-5 pt-4">
                     <slot name="footer" />
                 </div>
             </div>

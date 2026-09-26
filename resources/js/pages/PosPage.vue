@@ -355,7 +355,7 @@ watch(anyModal, (open) => !open && focusSearch());
                 </ul>
             </div>
 
-            <div class="pb-safe border-t border-slate-200 bg-slate-50 px-3 pt-2 pb-3">
+            <div class="pb-safe-3 border-t border-slate-200 bg-slate-50 px-3 pt-2">
                 <dl class="num space-y-1 text-sm">
                     <div class="flex justify-between text-slate-600">
                         <dt>{{ t('common.subtotal') }}</dt><dd>{{ money(cart.totals.subtotal) }}</dd>
@@ -398,7 +398,7 @@ watch(anyModal, (open) => !open && focusSearch());
         </aside>
 
         <!-- Phone: sticky cart bar -->
-        <div v-if="!cartOpen" class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white p-2 lg:hidden">
+        <div v-if="!cartOpen" class="pb-safe-2 fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-2 pt-2 lg:hidden">
             <div class="flex gap-2">
                 <button class="flex min-h-14 flex-1 items-center gap-3 rounded-xl bg-slate-100 px-4 text-left" @click="cartOpen = true">
                     <span class="relative">

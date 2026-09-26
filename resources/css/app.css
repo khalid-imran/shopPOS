@@ -119,8 +119,19 @@
 }
 
 /* Safe-area padding for installed PWA on notched phones */
+/* These ADD the notch / home-bar inset to the normal padding (instead of replacing it,
+   which left footers with no bottom padding on desktop and Android where the inset is 0). */
 .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pb-safe-2 {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+.pb-safe-3 {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+.pb-safe-4 {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---------- Printing ---------- */

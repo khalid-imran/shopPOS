@@ -62,6 +62,41 @@ class AdminPanelTest extends TestCase
             ->assertOk()->assertJsonPath('shop.name', 'Demo Beauty');
     }
 
+    public function test_dashboard_kpis_add_up_across_shops(): void
+    {
+        $alice = $this->owner(['name' => 'Alice Store']);
+        $bob = $this->owner(['name' => 'Bob Store']);
+        $idle = $this->owner(['name' => 'Idle Store']);
+        $this->owner(['name' => 'Closed Store', 'status' => 'inactive']);
+
+        $sell = function ($owner, int $price, int $qty) {
+            $p = $this->product($owner->shop, ['price' => $price]);
+            $this->actingAsOwner($owner)->postJson('/api/sales', $this->salePayload([['product_id' => $p->id, 'qty' => $qty]], [
+                'payments' => [['method' => 'cash', 'amount' => $price * $qty]],
+            ]))->assertCreated();
+        };
+        $sell($alice, 10000, 3); // ৳300
+        $sell($bob, 5000, 1);    // ৳50
+
+        $admin = Admin::create(['name' => 'Op', 'email' => 'op@example.com', 'password' => '12345678']);
+        $response = $this->actingAs($admin, 'admin')->get('/admin')->assertOk();
+
+        $kpis = $response->viewData('kpis');
+        $this->assertSame(35000, $kpis['sales_today']);
+        $this->assertSame(35000, $kpis['sales_month']);
+        $this->assertSame(2, $kpis['invoices_today']);
+        $this->assertSame(4, $kpis['shops']);
+        $this->assertSame(3, $kpis['active_shops']);
+        $this->assertSame(1, $kpis['inactive_shops']);
+        $this->assertSame(2, $kpis['selling_week']);
+        $this->assertEquals(67, $kpis['engagement_pct']); // 2 of 3 active shops sold this week
+        $this->assertSame(17500, $kpis['avg_basket']);
+
+        $this->assertSame('Alice Store', $response->viewData('topShops')->first()->name);
+        $this->assertSame(['Idle Store'], $response->viewData('attention')->map(fn ($r) => $r['shop']->name)->all());
+        $response->assertSee('৳ 350', false)->assertSee('Needs attention');
+    }
+
     public function test_admin_panel_requires_operator_login(): void
     {
         $this->get('/admin/shops')->assertRedirect('/admin/login');

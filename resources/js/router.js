@@ -32,6 +32,38 @@ const router = createRouter({
     scrollBehavior: (to, from, saved) => saved || { top: 0 },
 });
 
+/**
+ * After a new deploy the hashed page chunks are renamed. A tab opened before the
+ * deploy still asks for the old file names, the lazy import 404s and the link
+ * silently does nothing. Reload once onto the page the user asked for, which
+ * picks up the new build.
+ */
+const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
+const RELOAD_KEY = 'sk_chunk_reload';
+
+function reloadOnce(path) {
+    try {
+        if (sessionStorage.getItem(RELOAD_KEY) === path) return false; // already tried: don't loop
+        sessionStorage.setItem(RELOAD_KEY, path);
+    } catch {
+        /* storage unavailable: still reload */
+    }
+    window.location.assign(path);
+    return true;
+}
+
+router.onError((error, to) => {
+    if (CHUNK_ERROR.test(error?.message || '')) reloadOnce(to?.fullPath || window.location.pathname);
+});
+
+router.afterEach(() => {
+    try {
+        sessionStorage.removeItem(RELOAD_KEY);
+    } catch {
+        /* ignore */
+    }
+});
+
 router.beforeEach((to) => {
     const auth = useAuth();
     if (!to.meta.guest && !auth.isLoggedIn) {

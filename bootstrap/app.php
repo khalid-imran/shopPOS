@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureShopContext::class);
 
         $middleware->redirectGuestsTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.login') : '/login');
-        $middleware->redirectUsersTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.shops.index') : '/');
+        $middleware->redirectUsersTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.dashboard') : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

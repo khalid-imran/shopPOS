@@ -157,7 +157,7 @@ async function logout() {
                             <Icon name="alert" /> {{ t('nav.stockIssues') }}
                         </RouterLink>
                     </nav>
-                    <div class="pb-safe space-y-2 border-t border-slate-100 p-3">
+                    <div class="pb-safe-3 space-y-2 border-t border-slate-100 px-3 pt-3">
                         <SyncBadge />
                         <button class="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-50" @click="logout">
                             <Icon name="logout" /> {{ t('nav.logout') }}

@@ -21,7 +21,7 @@
 
     <div class="overflow-x-auto rounded-xl bg-white shadow-sm">
         <table class="w-full text-left text-sm">
-            <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="px-4 py-3">Shop</th>
                     <th class="px-4 py-3">Owner login</th>
@@ -31,7 +31,7 @@
                     <th class="px-4 py-3"></th>
                 </tr>
             </thead>
-            <tbody class="divide-y">
+            <tbody class="divide-y divide-slate-100">
                 @forelse ($shops as $shop)
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3">

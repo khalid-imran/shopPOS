@@ -11,10 +11,18 @@
     @auth('admin')
         <header class="bg-slate-900 text-white">
             <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                <a href="{{ route('admin.shops.index') }}" class="flex items-center gap-2 font-semibold">
-                    <img src="/icons/icon-192.png" alt="" class="h-7 w-7 rounded">
-                    ShopKeeper POS <span class="rounded bg-white/15 px-2 py-0.5 text-xs font-normal">Admin</span>
-                </a>
+                <div class="flex items-center gap-6">
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 font-semibold">
+                        <img src="/icons/icon-192.png" alt="" class="h-7 w-7 rounded">
+                        <span class="hidden sm:inline">ShopKeeper POS</span> <span class="rounded bg-white/15 px-2 py-0.5 text-xs font-normal">Admin</span>
+                    </a>
+                    <nav class="flex items-center gap-1 text-sm">
+                        @foreach (['admin.dashboard' => 'Dashboard', 'admin.shops.index' => 'Shops'] as $route => $label)
+                            <a href="{{ route($route) }}"
+                               class="rounded px-3 py-1.5 {{ request()->routeIs($route === 'admin.shops.index' ? 'admin.shops.*' : $route) ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">{{ $label }}</a>
+                        @endforeach
+                    </nav>
+                </div>
                 <div class="flex items-center gap-4 text-sm">
                     <span class="hidden text-slate-300 sm:inline">{{ auth('admin')->user()->email }}</span>
                     <form method="POST" action="{{ route('admin.logout') }}">
