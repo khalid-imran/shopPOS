@@ -3,7 +3,7 @@ const VERSION = '__VERSION__';
 const ASSETS = __ASSETS__;
 const SHELL_CACHE = `shell-${VERSION}`;
 const IMAGE_CACHE = 'images-v1';
-const SHELL_URL = '/';
+const SHELL_URL = '/shop'; // the shop portal (Vue app); the landing page (/) and /admin are server pages
 const STATIC = ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -37,8 +37,11 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
     if (/^\/(api|sanctum|admin|up|sw\.js)/.test(url.pathname)) return;
 
-    // App navigations: serve the cached shell instantly (works offline), refresh it in the background.
-    if (request.mode === 'navigate') {
+    // Landing page, /admin, form posts … are normal server pages: let the network handle them.
+    const isPortal = url.pathname === '/shop' || url.pathname.startsWith('/shop/');
+
+    // Portal navigations: serve the cached shell instantly (works offline), refresh it in the background.
+    if (request.mode === 'navigate' && isPortal) {
         event.respondWith((async () => {
             const cache = await caches.open(SHELL_CACHE);
             const cached = await cache.match(SHELL_URL);

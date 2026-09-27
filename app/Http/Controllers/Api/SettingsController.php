@@ -80,6 +80,7 @@ class SettingsController extends Controller
 
     public function updateAccount(Request $request)
     {
+        $this->blockOnDemo();
         $user = $request->user();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -90,7 +91,9 @@ class SettingsController extends Controller
         if (! empty($data['email'])) {
             $data['email'] = strtolower($data['email']);
         }
-        $data['locale'] = $data['locale'] ?? $user->locale;
+        if (empty($data['locale'])) {
+            unset($data['locale']); // keep the current language
+        }
 
         $user->update($data);
 
@@ -99,6 +102,7 @@ class SettingsController extends Controller
 
     public function updatePassword(Request $request)
     {
+        $this->blockOnDemo();
         $data = $request->validate([
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -112,5 +116,11 @@ class SettingsController extends Controller
         $user->update(['password' => $data['password']]);
 
         return response()->noContent();
+    }
+
+    /** The public demo shop is shared by everyone: nobody may change its login or lock others out. */
+    private function blockOnDemo(): void
+    {
+        abort_if($this->tenant->shop()?->is_demo, 403, __('This is the shared demo shop — account and password changes are turned off.'));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lead;
 use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
@@ -36,9 +37,12 @@ class ShopController extends Controller
         return view('admin.shops.index', compact('shops', 'salesCounts'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('admin.shops.create');
+        // Converting an enquiry: pre-fill the form from what the prospect told us.
+        $lead = $request->filled('lead') ? Lead::find($request->input('lead')) : null;
+
+        return view('admin.shops.create', compact('lead'));
     }
 
     public function store(Request $request)
@@ -51,10 +55,17 @@ class ShopController extends Controller
             'password' => ['required', 'string', 'min:8'],
             'catalog' => ['nullable', Rule::in([...array_keys(DemoCatalog::TYPES), 'all'])],
             'sample_sales' => ['nullable', 'boolean'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'lead_id' => ['nullable', 'integer', 'exists:leads,id'],
         ]);
 
         $shop = DB::transaction(function () use ($data) {
-            $shop = Shop::create(['name' => $data['shop_name'], 'phone' => $data['mobile'] ?? null, 'email' => $data['email'] ?? null]);
+            $shop = Shop::create([
+                'name' => $data['shop_name'],
+                'address' => $data['address'] ?? null,
+                'phone' => $data['mobile'] ?? null,
+                'email' => $data['email'] ?? null,
+            ]);
             $shop->users()->create([
                 'name' => $data['owner_name'],
                 'mobile' => $data['mobile'] ?? null,
@@ -62,10 +73,14 @@ class ShopController extends Controller
                 'password' => $data['password'],
             ]);
 
+            if (! empty($data['lead_id'])) {
+                Lead::whereKey($data['lead_id'])->update(['status' => 'converted', 'shop_id' => $shop->id, 'converted_at' => now()]);
+            }
+
             return $shop;
         });
 
-        $status = 'Shop created. Share the login with the owner.';
+        $status = 'Shop created. Share the login with the owner.'.(! empty($data['lead_id']) ? ' The enquiry is marked as converted.' : '');
         if (! empty($data['catalog'])) {
             $status .= ' '.$this->loadCatalog($shop, $data['catalog'], (bool) ($data['sample_sales'] ?? false));
         }

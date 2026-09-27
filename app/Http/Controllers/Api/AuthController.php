@@ -64,7 +64,7 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => $user->only(['id', 'name', 'mobile', 'email', 'locale']),
-            'shop' => $shop->only(['id', 'name', 'address', 'phone', 'email', 'logo_url', 'currency', 'tax_rate', 'timezone']),
+            'shop' => $shop->only(['id', 'name', 'address', 'phone', 'email', 'logo_url', 'currency', 'tax_rate', 'timezone', 'is_demo']),
             'invoice_settings' => $shop->invoiceSetting,
         ]);
     }

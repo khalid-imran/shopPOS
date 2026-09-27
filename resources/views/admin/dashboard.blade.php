@@ -30,6 +30,14 @@
         <a href="{{ route('admin.shops.create') }}" class="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800">+ New shop</a>
     </div>
 
+    @if ($kpis['new_leads'])
+        <a href="{{ route('admin.leads.index', ['status' => 'new']) }}" class="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 font-bold text-slate-900">{{ $kpis['new_leads'] }}</span>
+            <span class="flex-1"><strong>{{ $kpis['new_leads'] === 1 ? 'New enquiry' : 'New enquiries' }}</strong> from the website {{ $kpis['new_leads'] === 1 ? 'is' : 'are' }} waiting for a call back.</span>
+            <span class="font-medium">View &rarr;</span>
+        </a>
+    @endif
+
     {{-- Headline KPIs --}}
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-xl bg-white p-4 shadow-sm">
@@ -49,6 +57,7 @@
             <div class="mt-1 text-2xl font-semibold tabular-nums">{{ $kpis['active_shops'] }} <span class="text-base font-normal text-slate-500">active</span></div>
             <div class="mt-1 text-xs text-slate-500">{{ $kpis['shops'] }} total · {{ $kpis['inactive_shops'] }} inactive</div>
             <div class="mt-2 text-xs {{ $kpis['new_shops'] ? 'text-emerald-700' : 'text-slate-500' }}">+{{ $kpis['new_shops'] }} new this month</div>
+            <div class="mt-1 text-xs text-slate-500">{{ $kpis['leads_month'] }} {{ Str::plural('enquiry', $kpis['leads_month']) }} · {{ $kpis['converted_month'] }} converted this month</div>
         </div>
         <div class="rounded-xl bg-white p-4 shadow-sm">
             <div class="text-xs font-medium tracking-wide text-slate-500 uppercase">Using the app</div>

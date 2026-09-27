@@ -5,9 +5,11 @@ import Icon from './Icon.vue';
 import Modal from './Modal.vue';
 import { pwa, applyUpdate, promptInstall, dismissInstall } from '@/pwa';
 import { useSync } from '@/stores/sync';
+import { useAuth } from '@/stores/auth';
 
 const { t } = useI18n();
 const sync = useSync();
+const auth = useAuth();
 const iosHelp = ref(false);
 
 const showInstall = computed(() => !pwa.installed && !pwa.dismissedInstall && (pwa.canInstall || pwa.ios));
@@ -20,6 +22,12 @@ async function install() {
 
 <template>
     <div>
+        <div v-if="auth.shop?.is_demo" class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-violet-700 px-4 py-2 text-sm text-white">
+            <Icon name="info" :size="18" />
+            <span class="min-w-0 flex-1">{{ t('common.demoBanner') }}</span>
+            <a href="/#contact" class="rounded-md bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25">{{ t('common.demoCta') }}</a>
+        </div>
+
         <div v-if="pwa.updateAvailable" class="flex items-center gap-3 bg-brand-800 px-4 py-2 text-sm text-white">
             <Icon name="refresh" :size="18" />
             <span class="flex-1">{{ t('common.newVersion') }}</span>

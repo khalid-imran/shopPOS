@@ -21,8 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // otherwise another shop's record could be bound by id.
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureShopContext::class);
 
-        $middleware->redirectGuestsTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.login') : '/login');
-        $middleware->redirectUsersTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.dashboard') : '/');
+        $middleware->redirectGuestsTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.login') : '/shop/login');
+        $middleware->redirectUsersTo(fn ($request) => $request->is('admin', 'admin/*') ? route('admin.dashboard') : '/shop');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -62,6 +62,8 @@ export default {
     syncFailed: '{n} item could not sync | {n} items could not sync',
     synced: 'All sales synced',
     newVersion: 'New version available',
+    demoBanner: 'You are exploring the shared demo shop — feel free to try everything. It resets every night.',
+    demoCta: 'Get your own shop',
     installApp: 'Install app',
     installTitle: 'Install ShopKeeper POS',
     installBody: 'Add the app to your home screen for full-screen use and offline selling.',

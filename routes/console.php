@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\DemoCatalog;
 use App\Services\SummaryService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schedule;
 use Symfony\Component\Process\Process;
@@ -32,6 +33,21 @@ Artisan::command('demo:catalog {shop : Shop id, or the owner\'s email / mobile} 
         $this->info("{$shop->name}: {$type} — {$r['created']} products added, {$r['skipped']} already there, {$r['sales']} sample sales");
     }
 })->purpose('Load a 100-product demo catalogue into a shop');
+
+Artisan::command('demo:reset', function () {
+    // Rebuild the shared public demo shop from scratch so every visitor sees a clean demo.
+    $login = config('shopkeeper.demo.login');
+    $old = User::where('email', $login)->orWhere('mobile', $login)->first();
+    if ($old && ! $old->shop->is_demo) {
+        $this->error("{$login} belongs to \"{$old->shop->name}\", which is not the demo shop. Nothing was deleted.");
+
+        return 1;
+    }
+    $old?->shop->purge();
+
+    $this->call('db:seed', ['--class' => config('shopkeeper.demo.seeder'), '--force' => true]);
+    $this->info('Public demo shop reset.');
+})->purpose('Recreate the public demo shop (runs nightly)');
 
 Artisan::command('backup:database {--keep=30 : Days of backups to keep}', function () {
     $config = config('database.connections.'.config('database.default'));
@@ -78,3 +94,4 @@ Artisan::command('backup:database {--keep=30 : Days of backups to keep}', functi
 })->purpose('Dump the database to storage/app/backups and prune old backups');
 
 Schedule::command('backup:database')->dailyAt('03:00')->timezone('Asia/Dhaka');
+Schedule::command('demo:reset')->dailyAt('04:00')->timezone('Asia/Dhaka');

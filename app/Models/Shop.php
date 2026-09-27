@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Shop extends Model
@@ -29,7 +30,7 @@ class Shop extends Model
 
     protected function casts(): array
     {
-        return ['tax_rate' => 'float'];
+        return ['tax_rate' => 'float', 'is_demo' => 'boolean'];
     }
 
     protected static function booted(): void
@@ -52,6 +53,26 @@ class Shop extends Model
     public function owner(): HasOne
     {
         return $this->hasOne(User::class)->oldestOfMany();
+    }
+
+    /**
+     * Permanently delete the shop and everything in it. Rows are removed child-first because
+     * MySQL refuses a single cascading delete that also has to null sale_items.product_id.
+     */
+    public function purge(): void
+    {
+        $files = DB::table('product_images')->where('shop_id', $this->id)->pluck('path')->push($this->logo_path)->filter();
+
+        DB::transaction(function () {
+            foreach (['return_items', 'payments', 'returns', 'sale_items', 'sales', 'stock_movements', 'price_changes',
+                'product_images', 'products', 'categories', 'brands', 'daily_summaries'] as $table) {
+                DB::table($table)->where('shop_id', $this->id)->delete();
+            }
+            DB::table('sessions')->whereIn('user_id', $this->users()->pluck('id'))->delete();
+            $this->delete(); // users, invoice settings; leads keep their row (shop_id → null)
+        });
+
+        Storage::disk('public')->delete($files->all());
     }
 
     public function isActive(): bool

@@ -34,6 +34,8 @@ abstract class DemoShopSeeder extends Seeder
         }
 
         $shop = Shop::create(['name' => $d['shop'], 'address' => $d['address'], 'phone' => $d['mobile'], 'email' => $d['email']]);
+        // The shop behind the landing page's "Try the live demo" is shared and protected.
+        $shop->forceFill(['is_demo' => in_array(config('shopkeeper.demo.login'), [$d['email'], $d['mobile']], true)])->save();
         $shop->invoiceSetting->update([
             'prefix' => $d['prefix'],
             'paper_size' => $d['paper'],

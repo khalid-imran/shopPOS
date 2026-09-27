@@ -103,6 +103,9 @@ async function submit() {
             </form>
 
             <p class="mt-4 text-center text-xs leading-relaxed text-slate-500">{{ t('auth.forgot') }}</p>
+            <p class="mt-2 text-center text-sm text-slate-600">
+                {{ t('auth.noAccount') }} <a href="/#demo" class="font-medium text-teal-700 hover:underline">{{ t('auth.tryDemo') }}</a>
+            </p>
 
             <div class="mt-4 flex justify-center gap-2 text-sm">
                 <button class="rounded-md px-3 py-1.5" :class="locale === 'en' ? 'bg-white font-semibold shadow-sm' : 'text-slate-500'" @click="setLocale('en')">English</button>

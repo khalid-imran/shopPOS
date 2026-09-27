@@ -1,0 +1,1 @@
+import{aM as n}from"./app-BCReS3Dw.js";function i(r){const t=n.global.t;if(r?.name==="NotFoundError"&&/cancel/i.test(r.message||""))return null;const e=r?.message;return t(e==="not_paired"||e==="no_writable_characteristic"?`printer.errors.${e}`:"printer.errors.generic")}export{i as p};

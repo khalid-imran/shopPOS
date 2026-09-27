@@ -26,8 +26,11 @@ const routes = [
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
+// The shop portal lives under /shop (the landing page is /, the operator panel /admin).
+export const BASE = '/shop';
+
 const router = createRouter({
-    history: createWebHistory(),
+    history: createWebHistory(BASE),
     routes,
     scrollBehavior: (to, from, saved) => saved || { top: 0 },
 });
@@ -48,12 +51,12 @@ function reloadOnce(path) {
     } catch {
         /* storage unavailable: still reload */
     }
-    window.location.assign(path);
+    window.location.assign(router.resolve(path).href); // includes the /shop base
     return true;
 }
 
 router.onError((error, to) => {
-    if (CHUNK_ERROR.test(error?.message || '')) reloadOnce(to?.fullPath || window.location.pathname);
+    if (CHUNK_ERROR.test(error?.message || '')) reloadOnce(to?.fullPath || router.currentRoute.value.fullPath);
 });
 
 router.afterEach(() => {

@@ -6,6 +6,9 @@
     <a href="{{ route('admin.shops.index') }}" class="text-sm text-teal-700 hover:underline">&larr; All shops</a>
     <div class="mb-5 mt-2 flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-semibold">{{ $shop->name }}</h1>
+        @if ($shop->is_demo)
+            <span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-medium text-violet-800" title="Shared demo shop on the landing page — reset every night">Public demo</span>
+        @endif
         <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $shop->isActive() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600' }}">
             {{ ucfirst($shop->status) }}
         </span>

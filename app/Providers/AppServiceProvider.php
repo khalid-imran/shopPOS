@@ -26,5 +26,11 @@ class AppServiceProvider extends ServiceProvider
 
             return [Limit::perMinute(5)->by($key), Limit::perMinute(30)->by($request->ip())];
         });
+
+        // Public landing-page form: stop floods without bothering real visitors.
+        RateLimiter::for('enquiries', fn (Request $request) => [
+            Limit::perMinute(3)->by($request->ip()),
+            Limit::perDay(20)->by($request->ip()),
+        ]);
     }
 }

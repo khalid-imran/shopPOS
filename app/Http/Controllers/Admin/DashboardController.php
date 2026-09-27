@@ -68,6 +68,9 @@ class DashboardController extends Controller
             'owners' => DB::table('users')->count(),
             'offline_sales_month' => DB::table('sales')->where('synced_offline', true)->where('business_date', '>=', $monthStart->toDateString())->count(),
             'stock_issues' => DB::table('products')->whereNull('deleted_at')->where('stock_qty', '<', 0)->count(),
+            'new_leads' => DB::table('leads')->where('status', 'new')->count(),
+            'leads_month' => DB::table('leads')->where('created_at', '>=', $monthStart->copy()->utc())->count(),
+            'converted_month' => DB::table('leads')->where('converted_at', '>=', $monthStart->copy()->utc())->count(),
         ];
 
         // Platform sales, last 30 days.

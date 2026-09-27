@@ -3,7 +3,14 @@
 Multi-tenant SaaS point of sale for small shops, delivered as an installable, offline-capable PWA.
 Laravel 12 API + Vue 3 SPA (Pinia, vue-router, vue-i18n, Tailwind 4, Chart.js).
 
-Modules: **Login · Dashboard · Inventory · POS (with Returns) · Settings**, plus an operator **Admin panel** at `/admin`.
+Modules: **Login · Dashboard · Inventory · POS (with Returns) · Settings**, plus an operator **Admin panel**
+and a public **landing page**.
+
+| URL | What |
+|---|---|
+| `/` | Landing page: features, pricing, live demo, install button, enquiry / book-a-demo form |
+| `/shop` | The shop owner app (Vue PWA). Old links such as `/pos` redirect to `/shop/pos`. |
+| `/admin` | Operator panel: shops, enquiries, KPIs |
 
 ## Quick start (Laragon / local)
 
@@ -24,12 +31,30 @@ All seeded logins use the password **`12345678`** (override with `ADMIN_PASSWORD
 | Who | Where | Login |
 |---|---|---|
 | Operator (SaaS admin) | `/admin` | `admin@shopkeeper.test` |
-| Rahim General Store (grocery demo) | `/` | `grocery@demo.test` or `01711000001` |
-| Nabila Beauty Corner (cosmetics demo) | `/` | `cosmetics@demo.test` or `01711000002` |
-| Jashore Variety Store (general store demo) | `/` | `general@demo.test` or `01711000003` |
+| Rahim General Store (grocery demo, **public demo**) | `/shop` | `grocery@demo.test` or `01711000001` |
+| Nabila Beauty Corner (cosmetics demo) | `/shop` | `cosmetics@demo.test` or `01711000002` |
+| Jashore Variety Store (general store demo) | `/shop` | `general@demo.test` or `01711000003` |
 
 There is no public sign-up. The operator creates each shop and its owner login in `/admin`, and the owner
-then signs in to the app with that mobile number or email.
+then signs in at `/shop/login` with that mobile number or email.
+
+## Landing page, enquiries and the public demo
+
+- **Pricing** comes from `config/shopkeeper.php`: `PRICE_INSTALL_FEE` (default ৳5,000 one-time) and
+  `PRICE_MONTHLY_FEE` (default ৳1,000/month). Contact details: `CONTACT_PHONE`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`.
+- **Enquiries.** The form on `/` saves to the `leads` table. It is throttled per IP (3/min, 20/day) and has a
+  honeypot field. New enquiries show in **Admin → Enquiries**, with a badge and a banner on the dashboard.
+  There the operator can call, WhatsApp, add notes and set the status.
+- **Convert to customer** opens *New shop* pre-filled from the enquiry. Saving it creates the shop and owner
+  login and marks the enquiry *Converted*, linked to the shop.
+- **Public demo.** The landing page shows the demo login and an *Open the demo shop* button (`POST /demo`,
+  one-click sign-in). The demo account is `PUBLIC_DEMO_LOGIN` (default `grocery@demo.test`). Its shop is
+  flagged `shops.is_demo`, set by the seeder:
+  - Changing the account or password is blocked (403).
+  - The app shows a "this is the demo" banner.
+  - `php artisan demo:reset` rebuilds it from `PUBLIC_DEMO_SEEDER`. It is scheduled daily at 04:00 Dhaka
+    time, so run `php artisan schedule:work` or a cron entry for `schedule:run`.
+  - `demo:reset` refuses to delete a shop that isn't flagged as the demo.
 
 ## Demo data
 
@@ -65,10 +90,12 @@ how much sales history the seeders generate.
 ```bash
 php artisan test              # feature + unit tests (uses the MySQL database `shoppos_test`)
 node tests/js/calc.test.mjs   # browser cart maths == server cart maths (shared fixture)
+node tests/js/escpos.test.mjs # ESC/POS encoder
 ```
 
 Covered: tenant isolation, atomic sale + stock deduction, idempotent offline sync, invoice numbering,
-partial / damaged returns and exact refunds, exchange, dashboard KPIs vs raw data for every filter.
+partial / damaged returns and exact refunds, exchange, dashboard KPIs vs raw data for every filter,
+product discounts, admin panel, enquiry → convert → owner login, public demo login, protection and reset.
 
 ## Architecture notes
 

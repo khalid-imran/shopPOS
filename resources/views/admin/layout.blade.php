@@ -16,10 +16,16 @@
                         <img src="/icons/icon-192.png" alt="" class="h-7 w-7 rounded">
                         <span class="hidden sm:inline">ShopKeeper POS</span> <span class="rounded bg-white/15 px-2 py-0.5 text-xs font-normal">Admin</span>
                     </a>
-                    <nav class="flex items-center gap-1 text-sm">
-                        @foreach (['admin.dashboard' => 'Dashboard', 'admin.shops.index' => 'Shops'] as $route => $label)
+                    <nav class="flex items-center gap-0.5 text-sm sm:gap-1">
+                        @php($newLeads = \App\Models\Lead::where('status', 'new')->count())
+                        @foreach (['admin.dashboard' => ['Dashboard', 'admin.dashboard'], 'admin.shops.index' => ['Shops', 'admin.shops.*'], 'admin.leads.index' => ['Enquiries', 'admin.leads.*']] as $route => [$label, $pattern])
                             <a href="{{ route($route) }}"
-                               class="rounded px-3 py-1.5 {{ request()->routeIs($route === 'admin.shops.index' ? 'admin.shops.*' : $route) ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">{{ $label }}</a>
+                               class="relative rounded px-3 py-1.5 {{ request()->routeIs($pattern) ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                                {{ $label }}
+                                @if ($route === 'admin.leads.index' && $newLeads)
+                                    <span class="ml-1 rounded-full bg-amber-400 px-1.5 text-xs font-bold text-slate-900">{{ $newLeads }}</span>
+                                @endif
+                            </a>
                         @endforeach
                     </nav>
                 </div>

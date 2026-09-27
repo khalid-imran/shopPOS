@@ -8,7 +8,7 @@
                 <option value="">None — the owner adds their own products</option>
             @endunless
             @foreach ($catalogs as $key => $label)
-                <option value="{{ $key }}" @selected(old('catalog') === $key)>{{ $label }}</option>
+                <option value="{{ $key }}" @selected(old('catalog', $selected ?? null) === $key)>{{ $label }}</option>
             @endforeach
             <option value="all" @selected(old('catalog') === 'all')>All three catalogues (300 products)</option>
         </select>
