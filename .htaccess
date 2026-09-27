@@ -1,0 +1,23 @@
+# Safety net for hosts where the domain's document root points at the project folder
+# instead of public/ (common on cPanel). The correct fix is to set the document root to
+# public/ — then this file is never read. Until then it keeps the source, .env, storage,
+# vendor and backups private and sends every request through public/.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # SSL certificate checks (AutoSSL / Let's Encrypt) still need this folder.
+    RewriteRule ^\.well-known/ - [L]
+
+    # Never serve dotfiles or dot-folders: .env, .git, .htaccess …
+    RewriteRule (^|/)\. - [F]
+
+    # Everything else is served from public/.
+    RewriteRule ^((?!public/).*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
